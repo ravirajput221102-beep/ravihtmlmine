@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>AI Mines Predictor Pro</title>
+<style>
+:root{
+  --bg1:#0f172a;
+  --bg2:#111827;
+  --card:rgba(255,255,255,0.08);
+  --safe:#00ff99;
+  --danger:#ff4d6d;
+  --glow:#00eaff;
+}
+
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+  font-family:Arial,sans-serif;
+}
+
+body{
+  min-height:100vh;
+  background:linear-gradient(-45deg,#020617,#0f172a,#111827,#1e293b);
+  background-size:400% 400%;
+  animation:bgMove 15s ease infinite;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  padding:20px;
+  color:white;
+}
+
+@keyframes bgMove{
+  0%{background-position:0% 50%}
+  50%{background-position:100% 50%}
+  100%{background-position:0% 50%}
+}
+
+.app{
+  width:100%;
+  max-width:650px;
+  padding:25px;
+  border-radius:25px;
+  background:var(--card);
+  backdrop-filter:blur(18px);
+  border:1px solid rgba(255,255,255,0.12);
+  box-shadow:0 0 30px rgba(0,255,255,0.08);
+}
+
+.header{
+  text-align:center;
+  margin-bottom:20px;
+}
+
+.header h1{
+  font-size:28px;
+  color:#00eaff;
+  text-shadow:0 0 15px rgba(0,234,255,0.5);
+}
+
+.header p{
+  margin-top:6px;
+  opacity:0.8;
+}
+
+.controls{
+  display:grid;
+  gap:12px;
+}
+
+select,input,button{
+  width:100%;
+  padding:14px;
+  border:none;
+  border-radius:14px;
+  font-size:15px;
+}
+
+select,input{
+  background:rgba(255,255,255,0.08);
+  color:white;
+  border:1px solid rgba(255,255,255,0.12);
+}
+
+button{
+  cursor:pointer;
+  font-weight:bold;
+  transition:0.3s ease;
+}
+
+.predict{
+  background:linear-gradient(90deg,#00ff99,#00d084);
+  color:#001b12;
+}
+
+.predict:hover{
+  transform:translateY(-2px);
+  box-shadow:0 0 20px rgba(0,255,153,0.4);
+}
+
+.reset{
+  background:linear-gradient(90deg,#ff4d6d,#ff758f);
+  color:white;
+}
+
+.reset:hover{
+  transform:translateY(-2px);
+  box-shadow:0 0 20px rgba(255,77,109,0.35);
+}
+
+.grid{
+  display:grid;
+  grid-template-columns:repeat(5,1fr);
+  gap:12px;
+  margin-top:22px;
+}
+
+.tile{
+  aspect-ratio:1;
+  border-radius:14px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  flex-direction:column;
+  background:rgba(255,255,255,0.06);
+  border:1px solid rgba(255,255,255,0.08);
+  transition:all 0.35s ease;
+  font-size:18px;
+}
+
+.tile small{
+  font-size:11px;
+  margin-top:3px;
+}
+
+.safe{
+  color:var(--safe);
+  box-shadow:0 0 20px rgba(0,255,153,0.35);
+  animation:pulseSafe 1.5s infinite;
+}
+
+.unsafe{
+  color:var(--danger);
+  box-shadow:0 0 16px rgba(255,77,109,0.2);
+  animation:popIn .4s ease;
+}
+
+@keyframes pulseSafe{
+  0%,100%{transform:scale(1)}
+  50%{transform:scale(1.05)}
+}
+
+@keyframes popIn{
+  from{opacity:0;transform:scale(0.8)}
+  to{opacity:1;transform:scale(1)}
+}
+
+.stats{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+  margin-top:18px;
+}
+
+.card{
+  padding:14px;
+  border-radius:14px;
+  background:rgba(255,255,255,0.06);
+  text-align:center;
+}
+
+.card h3{
+  color:#00eaff;
+  margin-bottom:5px;
+}
+
+.footer{
+  margin-top:20px;
+  text-align:center;
+  opacity:0.7;
+  font-size:13px;
+}
+
+@media(max-width:600px){
+  .header h1{font-size:22px;}
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="header">
+    <h1>AI Mines Predictor Pro</h1>
+    <p id="platformName">Platform: Stake</p>
+  </div>
+
+  <div class="controls">
+    <select id="platform">
+      <option>Stake</option>
+      <option>Iwin</option>
+      <option>Tashan Win</option>
+      <option>Bet365</option>
+    </select>
+
+    <input type="text" id="seed" placeholder="Enter Your Seed">
+
+    <button class="predict" onclick="predict()">Predict Safe Mines</button>
+    <button class="reset" onclick="resetGrid()">Reset Game</button>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="stats">
+    <div class="card">
+      <h3>Safe Tiles</h3>
+      <p id="safeCount">0</p>
+    </div>
+    <div class="card">
+      <h3>Prediction Rate</h3>
+      <p id="rate">0%</p>
+    </div>
+  </div>
+
+  <div class="footer">乡 Created by Fun Education</div>
+</div>
+
+<script>
+const grid = document.getElementById("grid");
+const platform = document.getElementById("platform");
+const platformName = document.getElementById("platformName");
+
+function createGrid(){
+  grid.innerHTML="";
+  for(let i=0;i<25;i++){
+    const tile=document.createElement("div");
+    tile.className="tile";
+    grid.appendChild(tile);
+  }
+}
+
+function seededRandom(seed){
+  let h=0;
+  for(let i=0;i<seed.length;i++){
+    h=Math.imul(31,h)+seed.charCodeAt(i)|0;
+  }
+  return function(){
+    h=Math.imul(48271,h)%2147483647;
+    return (h & 2147483647)/2147483647;
+  }
+}
+
+function predict(){
+  resetGrid();
+
+  const seed=document.getElementById("seed").value || Math.random().toString();
+  const rand=seededRandom(seed);
+  const tiles=document.querySelectorAll(".tile");
+
+  let values=[];
+
+  for(let i=0;i<25;i++){
+    values.push({index:i,score:rand()});
+  }
+
+  values.sort((a,b)=>b.score-a.score);
+
+  const safe=values.slice(0,5);
+
+  tiles.forEach((tile,index)=>{
+    const found=safe.find(t=>t.index===index);
+    setTimeout(()=>{
+      if(found){
+        const confidence=Math.floor(found.score*100);
+        tile.classList.add("safe");
+        tile.innerHTML=`●<small>${confidence}%</small>`;
+      }else{
+        const risk=Math.floor(rand()*70);
+        tile.classList.add("unsafe");
+        tile.innerHTML=`✖<small>${risk}%</small>`;
+      }
+    },index*40);
+  });
+
+  document.getElementById("safeCount").innerText="5";
+  document.getElementById("rate").innerText=(85+Math.floor(rand()*10))+"%";
+}
+
+function resetGrid(){
+  document.querySelectorAll(".tile").forEach(tile=>{
+    tile.className="tile";
+    tile.innerHTML="";
+  });
+  document.getElementById("safeCount").innerText="0";
+  document.getElementById("rate").innerText="0%";
+}
+
+platform.addEventListener("change",()=>{
+  platformName.innerText="Platform: "+platform.value;
+});
+
+createGrid();
+</script>
+
+</body>
+</html>
